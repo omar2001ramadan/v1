@@ -7,14 +7,14 @@ It supports routing X API calls through an Oxylabs proxy.
 ## Project Layout
 
 - `x_harvest/`: harvesting pipeline, API client, feature extraction, Backblaze upload, and CLIs.
-- `x_harvest/training/`: modular training stack:
+- `training/`: modular training stack:
   - `config.py` (dataclasses/constants/parsers)
   - `data.py` (harvest-to-tensor preparation, semantic backbone adapters)
   - `model.py` (encoders + trajectory head)
   - `losses.py` (primary/aux losses)
   - `metrics.py` (evaluation + local virality)
   - `trainer.py` (Stage A/B orchestration)
-- `x_harvest/training_pipeline.py`: backward-compatible shim that re-exports from `x_harvest/training/pipeline.py`.
+- `x_harvest/training_pipeline.py`: backward-compatible shim that re-exports from `training/pipeline.py`.
 
 ## What gets extracted
 

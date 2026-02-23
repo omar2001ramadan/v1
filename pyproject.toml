@@ -30,4 +30,4 @@ x-harvest-train = "x_harvest.train_cli:main"
 [tool.setuptools]
 
 [tool.setuptools.packages.find]
-include = ["x_harvest*"]
+include = ["x_harvest*", "training*"]

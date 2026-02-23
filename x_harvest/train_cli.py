@@ -116,7 +116,7 @@ def main() -> int:
         parser.error("--live-offset-hours is required when --mode nowcast is selected.")
 
     try:
-        from .training import TrainingConfig, train_increment_model
+        from training import TrainingConfig, train_increment_model
     except Exception as exc:
         print(
             json.dumps(

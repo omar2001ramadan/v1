@@ -5,7 +5,7 @@ setup(
     name="x-harvest-b2",
     version="0.1.0",
     description="Harvest X profile and post metadata via proxy and upload to Backblaze B2.",
-    packages=find_packages(include=["x_harvest", "x_harvest.*"]),
+    packages=find_packages(include=["x_harvest", "x_harvest.*", "training", "training.*"]),
     install_requires=[
         "boto3>=1.34.0",
         "python-dotenv>=1.0.0",
