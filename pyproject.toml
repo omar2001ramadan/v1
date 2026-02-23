@@ -28,7 +28,6 @@ x-harvest = "x_harvest.cli:main"
 x-harvest-train = "x_harvest.train_cli:main"
 
 [tool.setuptools]
-package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
-where = ["src"]
+include = ["x_harvest*"]

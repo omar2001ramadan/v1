@@ -4,6 +4,12 @@ This project collects public X account data (profile + post history), extracts s
 
 It supports routing X API calls through an Oxylabs proxy.
 
+## Project Layout
+
+- `x_harvest/`: harvesting pipeline, API client, feature extraction, Backblaze upload, and CLIs.
+- `x_harvest/training/`: trajectory training pipeline (model, losses, evaluation, local virality scoring).
+- `x_harvest/training_pipeline.py`: backward-compatible shim that re-exports from `x_harvest/training/pipeline.py`.
+
 ## What gets extracted
 
 - Profile metadata: username, name, bio, location, verified/protected flags, profile image URL, follower/following/tweet/list counts, account age, and ratio features.
