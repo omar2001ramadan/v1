@@ -22,6 +22,9 @@ def normalize_post(post: dict[str, Any], media_map: dict[str, dict[str, Any]]) -
     metrics = post.get("public_metrics", {})
     attachments = post.get("attachments", {})
     media_keys = attachments.get("media_keys", [])
+    geo = post.get("geo") or {}
+    place = post.get("_x_place") if isinstance(post.get("_x_place"), dict) else {}
+    place_id = geo.get("place_id")
 
     media_objects = [media_map[key] for key in media_keys if key in media_map]
     image_urls = [m.get("url") for m in media_objects if m.get("type") == "photo" and m.get("url")]
@@ -46,6 +49,14 @@ def normalize_post(post: dict[str, Any], media_map: dict[str, dict[str, Any]]) -
         "source": post.get("source"),
         "possibly_sensitive": post.get("possibly_sensitive"),
         "referenced_tweets": post.get("referenced_tweets", []),
+        "geo": {
+            "place_id": place_id,
+            "country_code": place.get("country_code"),
+            "country": place.get("country"),
+            "full_name": place.get("full_name"),
+            "name": place.get("name"),
+            "place_type": place.get("place_type"),
+        },
         "metrics": {
             "retweet_count": metrics.get("retweet_count", 0),
             "reply_count": metrics.get("reply_count", 0),

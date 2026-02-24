@@ -2,11 +2,11 @@
 
 This project collects public X account data (profile + post history), extracts structured features, and uploads one JSON document per account to Backblaze B2.
 
-It supports routing X API calls through an Oxylabs proxy.
+It is scraper-first (no X API calls) and supports Oxylabs proxy routing.
 
 ## Project Layout
 
-- `x_harvest/`: harvesting pipeline, API client, feature extraction, Backblaze upload, and CLIs.
+- `x_harvest/`: scraper-based harvesting pipeline, feature extraction, Backblaze upload, and CLIs.
 - `training/`: modular training stack:
   - `config.py` (dataclasses/constants/parsers)
   - `data.py` (harvest-to-tensor preparation, semantic backbone adapters)
@@ -48,7 +48,6 @@ cp .env.example .env
 
 Required env vars:
 
-- `X_BEARER_TOKEN`
 - `B2_KEY_ID`
 - `B2_APPLICATION_KEY`
 - `B2_BUCKET`
@@ -60,6 +59,44 @@ Oxylabs options:
 - Either set `OX_PROXY_URL`
 - Or set `OX_USERNAME`, `OX_PASSWORD`, `OX_HOST`, `OX_PORT`, `OX_SCHEME`
 - Set `OX_PROXY_ENABLED=true` to force proxy routing
+
+Scraper-web mode (no X API calls):
+
+- Single command scraping + canonical `x_harvest` output:
+
+```bash
+x-harvest \
+  --ingest-mode scraper_web \
+  --accounts-config-file ./accounts_config.json \
+  --scraper-user-by-screen-name-url "$SCRAPER_USER_BY_SCREEN_NAME_URL" \
+  --scraper-user-tweets-url "$SCRAPER_USER_TWEETS_URL" \
+  --scraper-followers-url "$SCRAPER_FOLLOWERS_URL" \
+  --scraper-following-url "$SCRAPER_FOLLOWING_URL" \
+  --scraper-likes-url "$SCRAPER_LIKES_URL" \
+  --scraper-bookmarks-url "$SCRAPER_BOOKMARKS_URL" \
+  --usernames nasa,spacex \
+  --dry-run \
+  --local-output-dir ./out
+```
+
+Optional adapter mode from an existing scraper JSONL:
+
+```bash
+x-harvest \
+  --ingest-mode scraper_jsonl \
+  --scraper-input-jsonl ./dataset.jsonl \
+  --usernames nasa,spacex \
+  --local-output-dir ./out
+```
+
+Scraper endpoint URLs can be provided by CLI options above or env vars:
+
+- `SCRAPER_USER_BY_SCREEN_NAME_URL`
+- `SCRAPER_USER_TWEETS_URL`
+- `SCRAPER_FOLLOWERS_URL`
+- `SCRAPER_FOLLOWING_URL`
+- `SCRAPER_LIKES_URL`
+- `SCRAPER_BOOKMARKS_URL`
 
 Collection limits:
 
@@ -74,13 +111,20 @@ Collection limits:
 Single/multiple usernames:
 
 ```bash
-x-harvest --usernames elonmusk,nasa --max-posts 800
+x-harvest --ingest-mode scraper_web --usernames elonmusk,nasa --max-posts 800
 ```
 
 With network + likes/bookmarks limits:
 
 ```bash
 x-harvest \
+  --ingest-mode scraper_web \
+  --scraper-user-by-screen-name-url "$SCRAPER_USER_BY_SCREEN_NAME_URL" \
+  --scraper-user-tweets-url "$SCRAPER_USER_TWEETS_URL" \
+  --scraper-followers-url "$SCRAPER_FOLLOWERS_URL" \
+  --scraper-following-url "$SCRAPER_FOLLOWING_URL" \
+  --scraper-likes-url "$SCRAPER_LIKES_URL" \
+  --scraper-bookmarks-url "$SCRAPER_BOOKMARKS_URL" \
   --usernames nasa \
   --max-posts 800 \
   --max-followers 5000 \
@@ -92,19 +136,19 @@ x-harvest \
 From file (one username per line):
 
 ```bash
-x-harvest --usernames-file usernames.txt --max-posts 1000
+x-harvest --ingest-mode scraper_web --usernames-file usernames.txt --max-posts 1000
 ```
 
 Local JSON output in addition to B2 upload:
 
 ```bash
-x-harvest --usernames nasa --local-output-dir ./out
+x-harvest --ingest-mode scraper_web --usernames nasa --local-output-dir ./out
 ```
 
 Dry run (no Backblaze upload):
 
 ```bash
-x-harvest --usernames nasa --dry-run --local-output-dir ./out
+x-harvest --ingest-mode scraper_web --usernames nasa --dry-run --local-output-dir ./out
 ```
 
 ## Train Trajectory Model
@@ -160,7 +204,7 @@ Example:
 
 ## Notes
 
-- This implementation uses X API v2. The Bearer token must have sufficient access for the requested fields/endpoints.
-- Bookmarks are private in X API and are only retrievable for the authenticated user with proper scopes; they are not available for arbitrary third-party accounts.
-- Liked-post and bookmark access depend on token scopes. If unavailable, harvest fails with a descriptive error.
+- This implementation is scraper-first and performs no X API calls.
+- `scraper_jsonl` mode adapts legacy scraper output to the same training schema.
+- Bookmarks are private and availability depends on the authenticated scraper account context.
 - Collect only data you are authorized to collect and process.

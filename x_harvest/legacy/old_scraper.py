@@ -9,6 +9,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 import logging
 from collections import defaultdict
+from urllib.parse import quote
 
 # Setup logging
 logging.basicConfig(
@@ -162,6 +163,37 @@ except FileNotFoundError:
 
 # Create sessions for connection pooling
 account_sessions = [requests.Session() for _ in range(len(ACCOUNTS))]
+
+
+def _build_proxy_url_from_env():
+    direct = os.getenv("OX_PROXY_URL")
+    if direct:
+        return direct
+    username = os.getenv("OX_USERNAME")
+    password = os.getenv("OX_PASSWORD")
+    if not username or not password:
+        return None
+    host = os.getenv("OX_HOST", "pr.oxylabs.io")
+    port = os.getenv("OX_PORT", "7777")
+    scheme = os.getenv("OX_SCHEME", "http")
+    encoded_user = quote(username, safe="")
+    encoded_password = quote(password, safe="")
+    return f"{scheme}://{encoded_user}:{encoded_password}@{host}:{port}"
+
+
+def _proxy_enabled():
+    raw = os.getenv("OX_PROXY_ENABLED", "true").strip().lower()
+    return raw in {"1", "true", "yes", "on"}
+
+
+_proxy_url = _build_proxy_url_from_env() if _proxy_enabled() else None
+if _proxy_url:
+    for _session in account_sessions:
+        _session.proxies = {"http": _proxy_url, "https": _proxy_url}
+        _session.trust_env = False
+    logging.info("Oxylabs proxy routing enabled for all scraper sessions.")
+else:
+    logging.warning("Proxy is disabled or not configured. Scraper will use direct network.")
 
 # Track last 10 tweets
 last_tweets = []

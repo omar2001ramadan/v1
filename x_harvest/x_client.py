@@ -36,6 +36,7 @@ class XClient:
             "text",
             "created_at",
             "lang",
+            "geo",
             "conversation_id",
             "author_id",
             "in_reply_to_user_id",
@@ -57,6 +58,16 @@ class XClient:
             "height",
             "width",
             "public_metrics",
+        ]
+    )
+    PLACE_FIELDS = ",".join(
+        [
+            "id",
+            "country",
+            "country_code",
+            "full_name",
+            "name",
+            "place_type",
         ]
     )
 
@@ -153,7 +164,8 @@ class XClient:
                 "max_results": page_size,
                 "tweet.fields": self.TWEET_FIELDS,
                 "media.fields": self.MEDIA_FIELDS,
-                "expansions": "attachments.media_keys",
+                "place.fields": self.PLACE_FIELDS,
+                "expansions": "attachments.media_keys,geo.place_id",
             }
             if next_token:
                 params["pagination_token"] = next_token
@@ -169,6 +181,15 @@ class XClient:
                 key = media.get("media_key")
                 if key:
                     media_map[key] = media
+            place_map: dict[str, dict[str, Any]] = {}
+            for place in includes.get("places", []):
+                place_id = place.get("id")
+                if place_id:
+                    place_map[place_id] = place
+            for tweet in page_data:
+                place_id = ((tweet.get("geo") or {}).get("place_id")) if isinstance(tweet, dict) else None
+                if place_id and place_id in place_map:
+                    tweet["_x_place"] = place_map[place_id]
 
             meta = payload.get("meta", {})
             next_token = meta.get("next_token")
